@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>英語並べ替えクイズ（中学2年解説）</title>
+<style>
+body{font-family:-apple-system,Meiryo;padding:18px;background:#f7f9f9}
+.card{background:#fff;padding:16px;margin-bottom:14px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+.question{font-weight:600;margin-bottom:10px}
+.parts{margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;}
+.part-box{border:1px solid #ccc;padding:4px 8px;border-radius:4px;font-size:14px;background:#f9f9f9;}
+.input-area{margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.input-box{display:flex;flex-direction:column;width:45px;text-align:center;}
+.input-box label{font-size:12px;margin-bottom:2px;font-weight:bold;}
+.input-box input{width:100%;padding:5px;border:1px solid #ddd;border-radius:4px;text-align:center;font-size:16px;}
+.check-btn{padding:8px 12px;background:#007bff;color:#fff;border:none;border-radius:4px;cursor:pointer;margin-left:10px;height:38px;align-self:flex-end;}
+.check-btn:hover{background:#0056b3;}
+.result{margin-top:10px;padding:10px;border-radius:8px;font-weight:600;display:none}
+.correct{background:#ecffef;border:1px solid #9ef0b8}
+.wrong{background:#ffecec;border:1px solid #ffb3b3}
+.explain{margin-top:6px;font-weight:normal;font-size:14px;}
+.correct-sentence{margin-top:8px;font-size:16px;font-weight:bold;color:#007bff;}
+</style>
+</head>
+<body>
+<h1>英語並べ替えクイズ（中学2年解説）</h1>
+
+<p style="margin-top: 20px;">
+  <a href="quiz_grade2_reorder_part2.html" download="英語並べ替えクイズ_中学2年解説.html" style="padding: 10px 15px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px;">
+    このクイズをダウンロードして保存する
+  </a>
+</p>
+
+<p>日本語に合うように、カッコ内の語句を並べ替えて、1番目から5番目に来る番号を半角数字で入力してください。</p>
+<div id="quiz"></div>
+
+<script>
+const data = [
+  {
+    id: 1,
+    jp: "私は明日は寒くないと思います。",
+    parts: ["① think", "② don't", "③ be", "④ will", "⑤ it"],
+    answer_sentence: "I don't think it will be cold tomorrow.",
+    // I (don't think it will be) cold tomorrow. -> (②-①-⑤-④-③)
+    correct_order: "2-1-5-4-3", 
+    explain: "「〜ないと思います」と否定するときは、**I don't think**で文を始めるのが一般的です。後半の「寒くないだろう」は未来を表す**will**を使います。"
+  },
+  {
+    id: 2,
+    jp: "私は彼女にお金を使わないように言い聞かせました。",
+    parts: ["① to", "② not", "③ waste", "④ her", "⑤ told"],
+    answer_sentence: "I told her not to waste her money.",
+    // I (told her not to waste) her money. -> (⑤-④-②-①-③)
+    correct_order: "5-4-2-1-3", 
+    explain: "「(人)に〜しないように言う/言い聞かせる」は、**tell + 人 + not to + 動詞の原形**という形を使います。これは不定詞の否定形を用いた重要な表現です。"
+  },
+  {
+    id: 3,
+    jp: "ニューヨークは世界で最も大きな都市の一つです。",
+    parts: ["① cities", "② the", "③ one", "④ biggest", "⑤ of"],
+    answer_sentence: "New York is one of the biggest cities in the world.",
+    // New York is (one of the biggest cities) in the world. -> (③-⑤-②-④-①)
+    correct_order: "3-5-2-4-1", 
+    explain: "「〜の一つ」という表現は、「**one of the + 最上級 + 複数名詞**」を使います。ここでは「最も大きな都市の**一つ**」なので、`cities`（複数形）を使うのがポイントです。"
+  },
+  {
+    id: 4,
+    jp: "私は英語で書かれたEメールを受け取りました。",
+    parts: ["① written", "② an e-mail", "③ in", "④ got", "⑤ English"],
+    answer_sentence: "I got an e-mail written in English.",
+    // I (got an e-mail written in English). -> (④-②-①-③-⑤)
+    correct_order: "4-2-1-3-5", 
+    explain: "**written in English**の部分は、過去分詞（written）が直前の名詞**e-mail**を修飾しています。これは「英語で書かれたEメール」という意味を表す**後置修飾**という文法で、2年生で習う重要な文型です。"
+  },
+  {
+    id: 5,
+    jp: "その男性は私にどこで切符を買えばよいか教えてくれました。",
+    parts: ["① showed", "② buy", "③ where", "④ to", "⑤ me"],
+    answer_sentence: "The man showed me where to buy a ticket.",
+    // The man (showed me where to buy) a ticket. -> (①-⑤-③-④-②)
+    correct_order: "1-5-3-4-2", 
+    explain: "「どこで〜すべきか」と尋ねる文を他の文の一部として使うときは、**疑問詞 + to + 動詞の原形**の形を使います。この文は「**show + 人 + 疑問詞 to V**」という、誰かに何かを教えるときによく使う表現です。"
+  }
+];
+
+function createQuestion(item){
+  let w = document.createElement("div"); w.className = "card";
+  
+  // 質問文
+  let qText = document.createElement("div"); 
+  qText.className = "question"; 
+  qText.innerHTML = `(${item.id}) ${item.jp}`; 
+  w.appendChild(qText);
+
+  // 並べ替え語句
+  let partsDiv = document.createElement("div");
+  partsDiv.className = "parts";
+  item.parts.forEach(p => {
+    let box = document.createElement("span");
+    box.className = "part-box";
+    box.textContent = p;
+    partsDiv.appendChild(box);
+  });
+  w.appendChild(partsDiv);
+
+  // 解答入力エリア (1番目から5番目まで)
+  let inputArea = document.createElement("div");
+  inputArea.className = "input-area";
+  
+  for (let i = 1; i <= 5; i++) {
+    let box = document.createElement("div"); box.className = "input-box";
+    box.innerHTML = `<label for="q${item.id}-${i}">${i}番目</label><input type="text" id="q${item.id}-${i}" data-index="${i}" maxlength="1" inputmode="numeric" pattern="[1-5]*">`;
+    inputArea.appendChild(box);
+  }
+
+  // チェックボタン
+  let btn = document.createElement("button");
+  btn.className = "check-btn";
+  btn.textContent = "解答する";
+  btn.onclick = () => checkAnswer(item, w);
+  inputArea.appendChild(btn);
+
+  w.appendChild(inputArea);
+
+  // 結果表示エリア
+  let res = document.createElement("div");
+  res.className = "result";
+  w.appendChild(res);
+  
+  return w;
+}
+
+function checkAnswer(item, wrap){
+  let userAnswerArray = [];
+  let allInputsValid = true;
+  for (let i = 1; i <= 5; i++) {
+    const input = wrap.querySelector(`#q${item.id}-${i}`);
+    const value = input.value.trim();
+    if (!/^[1-5]$/.test(value)) { // 1～5の半角数字かチェック
+        allInputsValid = false;
+    }
+    userAnswerArray.push(value);
+  }
+
+  const res = wrap.querySelector(".result");
+  
+  if (!allInputsValid) {
+    res.className = "result wrong";
+    res.style.display = "block";
+    res.innerHTML = "エラー：1番目から5番目まで、すべて半角数字（1～5）を入力してください。";
+    return;
+  }
+  
+  const userAnswer = userAnswerArray.join('-');
+  const btn = wrap.querySelector(".check-btn");
+  
+  // 解答欄を読み取り専用にする
+  for (let i = 1; i <= 5; i++) {
+    wrap.querySelector(`#q${item.id}-${i}`).readOnly = true;
+  }
+  btn.style.display = 'none';
+
+  res.style.display = "block";
+  
+  if(userAnswer === item.correct_order){
+    res.className = "result correct";
+    res.innerHTML = `**正解！**<div class='correct-sentence'>完成文: ${item.answer_sentence}</div><div class='explain'>【解説】 ${item.explain}</div>`;
+  } else {
+    // 不正解の場合は、正しい順番と完成文、解説を表示
+    res.className = "result wrong";
+    res.innerHTML = `**不正解。**<div class='correct-sentence'>正しい順番: ${item.correct_order.split('-').map(num => `[${num}]`).join('')}</div><div class='correct-sentence'>完成文: ${item.answer_sentence}</div><div class='explain'>【解説】 ${item.explain}</div>`;
+  }
+}
+
+// ページ読み込み時にクイズを作成
+document.addEventListener('DOMContentLoaded', () => {
+    data.forEach(x => document.getElementById("quiz").appendChild(createQuestion(x)));
+});
+</script>
+</body>
+</html>
